@@ -1,0 +1,155 @@
+{% extends "base.html" %}
+
+{% block content %}
+  <div class="row g-4">
+    <div class="col-lg-4">
+      <div class="card shadow-sm">
+        <div class="card-body">
+          <h2 class="h5 mb-3">新建需求</h2>
+          <form method="post" action="{{ url_for('main.create_requirement') }}">
+            <div class="mb-3">
+              <label class="form-label">需求标题</label>
+              <input class="form-control" name="title" placeholder="例如：用户登录" />
+            </div>
+            <div class="mb-3">
+              <label class="form-label">需求内容</label>
+              <textarea
+                class="form-control"
+                name="description"
+                rows="8"
+                placeholder="请输入完整需求描述"
+              ></textarea>
+            </div>
+            <button class="btn btn-primary w-100" type="submit">保存需求</button>
+          </form>
+        </div>
+      </div>
+
+      <div class="card shadow-sm mt-4">
+        <div class="card-body">
+          <div class="d-flex justify-content-between align-items-center mb-3">
+            <h2 class="h5 mb-0">历史需求</h2>
+            <span class="badge text-bg-secondary">{{ requirements|length }}</span>
+          </div>
+          {% if requirements %}
+            <div class="list-group">
+              {% for item in requirements %}
+                <a
+                  class="list-group-item list-group-item-action {% if selected_requirement and selected_requirement.id == item.id %}active{% endif %}"
+                  href="{{ url_for('main.requirement_detail', requirement_id=item.id) }}"
+                >
+                  <div class="fw-semibold">{{ item.title }}</div>
+                  <small>{{ item.created_at.strftime('%Y-%m-%d %H:%M') }}</small>
+                </a>
+              {% endfor %}
+            </div>
+          {% else %}
+            <p class="text-secondary mb-0">还没有保存任何需求。</p>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+
+    <div class="col-lg-8">
+      {% if selected_requirement %}
+        <div class="card shadow-sm mb-4">
+          <div class="card-body">
+            <div class="d-flex justify-content-between align-items-start gap-3 flex-wrap">
+              <div>
+                <h2 class="h4 mb-1">{{ selected_requirement.title }}</h2>
+                <div class="text-secondary small">
+                  保存时间：{{ selected_requirement.created_at.strftime('%Y-%m-%d %H:%M') }}
+                </div>
+              </div>
+              <form
+                method="post"
+                action="{{ url_for('main.generate_cases', requirement_id=selected_requirement.id) }}"
+              >
+                <button class="btn btn-outline-primary" type="submit">一键生成测试用例</button>
+              </form>
+            </div>
+            <hr />
+            <pre class="requirement-text mb-0">{{ selected_requirement.description }}</pre>
+          </div>
+        </div>
+
+        <div class="card shadow-sm mb-4">
+          <div class="card-body">
+            <h2 class="h5 mb-3">手动新增测试用例</h2>
+            <form
+              method="post"
+              action="{{ url_for('main.create_case', requirement_id=selected_requirement.id) }}"
+            >
+              <div class="row g-3">
+                <div class="col-md-8">
+                  <label class="form-label">用例标题</label>
+                  <input class="form-control" name="case_title" />
+                </div>
+                <div class="col-md-4">
+                  <label class="form-label">优先级</label>
+                  <select class="form-select" name="priority">
+                    <option value="P1">P1</option>
+                    <option value="P2" selected>P2</option>
+                    <option value="P3">P3</option>
+                  </select>
+                </div>
+                <div class="col-12">
+                  <label class="form-label">前置条件</label>
+                  <textarea class="form-control" name="preconditions" rows="2"></textarea>
+                </div>
+                <div class="col-12">
+                  <label class="form-label">执行步骤</label>
+                  <textarea class="form-control" name="steps" rows="4"></textarea>
+                </div>
+                <div class="col-12">
+                  <label class="form-label">预期结果</label>
+                  <textarea class="form-control" name="expected_result" rows="3"></textarea>
+                </div>
+              </div>
+              <button class="btn btn-success mt-3" type="submit">保存测试用例</button>
+            </form>
+          </div>
+        </div>
+
+        <div class="card shadow-sm">
+          <div class="card-body">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+              <h2 class="h5 mb-0">测试用例列表</h2>
+              <span class="badge text-bg-primary">{{ selected_requirement.cases|length }}</span>
+            </div>
+            {% if selected_requirement.cases %}
+              {% for case in selected_requirement.cases %}
+                <div class="case-card border rounded p-3 mb-3">
+                  <div class="d-flex justify-content-between align-items-start gap-3 flex-wrap">
+                    <div>
+                      <h3 class="h6 mb-1">{{ case.title }}</h3>
+                      <div class="small text-secondary">
+                        来源：{{ case.source }} | 优先级：{{ case.priority }}
+                      </div>
+                    </div>
+                  </div>
+                  <hr />
+                  <p class="mb-2"><strong>前置条件：</strong></p>
+                  <pre>{{ case.preconditions }}</pre>
+                  <p class="mb-2"><strong>执行步骤：</strong></p>
+                  <pre>{{ case.steps }}</pre>
+                  <p class="mb-2"><strong>预期结果：</strong></p>
+                  <pre class="mb-0">{{ case.expected_result }}</pre>
+                </div>
+              {% endfor %}
+            {% else %}
+              <p class="text-secondary mb-0">当前需求还没有测试用例。</p>
+            {% endif %}
+          </div>
+        </div>
+      {% else %}
+        <div class="card shadow-sm">
+          <div class="card-body py-5 text-center">
+            <h2 class="h4">欢迎开始</h2>
+            <p class="text-secondary mb-0">左侧先录入一个需求，系统会把数据保存到本地数据库。</p>
+          </div>
+        </div>
+      {% endif %}
+    </div>
+  </div>
+{% endblock %}
