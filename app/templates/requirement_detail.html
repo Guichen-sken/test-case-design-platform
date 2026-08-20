@@ -1,0 +1,264 @@
+{% extends "base.html" %}
+
+{% block content %}
+  <div class="row g-4">
+    <!-- 左侧：历史需求 -->
+    <div class="col-lg-3">
+      <div class="card shadow-sm">
+        <div class="card-body">
+          <div class="d-flex justify-content-between align-items-center mb-3">
+            <h2 class="h5 mb-0">历史需求</h2>
+            <span class="badge text-bg-secondary">{{ requirements|length }}</span>
+          </div>
+          <div class="list-group">
+            {% for item in requirements %}
+              <a
+                class="list-group-item list-group-item-action {% if requirement.id == item.id %}active{% endif %}"
+                href="{{ url_for('main.requirement_detail', requirement_id=item.id) }}"
+              >
+                <div class="fw-semibold">{{ item.title }}</div>
+                <small>{{ item.created_at.strftime('%Y-%m-%d %H:%M') }}</small>
+              </a>
+            {% endfor %}
+          </div>
+          <a class="btn btn-outline-secondary btn-sm w-100 mt-3" href="{{ url_for('main.index') }}">
+            + 新建需求
+          </a>
+        </div>
+      </div>
+    </div>
+
+    <!-- 中间：需求信息 + 结构化录入 -->
+    <div class="col-lg-5">
+      <div class="card shadow-sm mb-4">
+        <div class="card-body">
+          <div class="d-flex justify-content-between align-items-start gap-2 flex-wrap">
+            <div>
+              <h2 class="h4 mb-1">{{ requirement.title }}</h2>
+              <div class="text-secondary small">
+                保存时间：{{ requirement.created_at.strftime('%Y-%m-%d %H:%M') }}
+              </div>
+            </div>
+            <form method="post" action="{{ url_for('main.delete_requirement', requirement_id=requirement.id) }}"
+                  onsubmit="return confirm('确定删除该需求及其全部用例吗？');">
+              <button class="btn btn-outline-danger btn-sm" type="submit">删除需求</button>
+            </form>
+          </div>
+          <hr />
+          <pre class="requirement-text mb-0">{{ requirement.description }}</pre>
+        </div>
+      </div>
+
+      <!-- 功能模块 -->
+      <div class="card shadow-sm mb-4">
+        <div class="card-body">
+          <h2 class="h5 mb-3">① 功能模块</h2>
+          <form method="post" action="{{ url_for('main.create_module', requirement_id=requirement.id) }}">
+            <div class="row g-2">
+              <div class="col-md-5">
+                <input class="form-control" name="name" placeholder="模块名称，如：注册表单" required />
+              </div>
+              <div class="col-md-5">
+                <input class="form-control" name="description" placeholder="模块说明（可选）" />
+              </div>
+              <div class="col-md-2">
+                <button class="btn btn-primary w-100" type="submit">添加</button>
+              </div>
+            </div>
+          </form>
+          {% if requirement.modules %}
+            <div class="mt-3">
+              {% for module in requirement.modules %}
+                <div class="border rounded p-2 mb-2">
+                  <strong>{{ module.name }}</strong>
+                  {% if module.description %}
+                    <span class="text-secondary small">- {{ module.description }}</span>
+                  {% endif %}
+                  <ul class="small text-secondary mb-0 mt-1">
+                    {% for field in module.fields %}
+                      <li>{{ field.name }}（{{ field_type_labels.get(field.field_type, field.field_type) }}）
+                        {% if field.required %}<span class="text-danger">*必填</span>{% endif %}</li>
+                    {% else %}
+                      <li>暂无字段</li>
+                    {% endfor %}
+                  </ul>
+                </div>
+              {% endfor %}
+            </div>
+          {% else %}
+            <p class="text-secondary small mt-2 mb-0">尚未添加功能模块。</p>
+          {% endif %}
+        </div>
+      </div>
+
+      <!-- 字段录入 -->
+      <div class="card shadow-sm mb-4">
+        <div class="card-body">
+          <h2 class="h5 mb-3">② 字段</h2>
+          <form method="post" action="{{ url_for('main.create_field', requirement_id=requirement.id) }}">
+            <div class="row g-2">
+              <div class="col-md-6">
+                <label class="form-label small">所属模块</label>
+                <select class="form-select" name="module_id" required>
+                  {% for module in requirement.modules %}
+                    <option value="{{ module.id }}">{{ module.name }}</option>
+                  {% endfor %}
+                </select>
+              </div>
+              <div class="col-md-6">
+                <label class="form-label small">字段名称</label>
+                <input class="form-control" name="name" placeholder="如：用户名" required />
+              </div>
+              <div class="col-md-4">
+                <label class="form-label small">字段类型</label>
+                <select class="form-select" name="field_type">
+                  {% for t, label in field_type_labels.items() %}
+                    <option value="{{ t }}">{{ label }}</option>
+                  {% endfor %}
+                </select>
+              </div>
+              <div class="col-md-4">
+                <label class="form-label small">最小值/最短长度</label>
+                <input class="form-control" name="min_value" placeholder="如：1（可选）" />
+              </div>
+              <div class="col-md-4">
+                <label class="form-label small">最大值/最大长度</label>
+                <input class="form-control" name="max_value" placeholder="如：20（可选）" />
+              </div>
+              <div class="col-md-6">
+                <label class="form-label small">枚举选项（逗号分隔，枚举类型必填）</label>
+                <input class="form-control" name="enum_values" placeholder="如：男,女,保密" />
+              </div>
+              <div class="col-md-6">
+                <label class="form-label small">字段说明/校验规则</label>
+                <input class="form-control" name="description" placeholder="如：只能包含字母数字" />
+              </div>
+              <div class="col-12">
+                <div class="form-check">
+                  <input class="form-check-input" type="checkbox" name="required" id="req-flag" />
+                  <label class="form-check-label" for="req-flag">必填字段</label>
+                </div>
+              </div>
+              <div class="col-12">
+                <button class="btn btn-primary w-100" type="submit"
+                        {% if not requirement.modules %}disabled{% endif %}>添加字段</button>
+              </div>
+            </div>
+          </form>
+          {% if not requirement.modules %}
+            <p class="text-warning small mt-2 mb-0">请先在“① 功能模块”中添加模块，才能添加字段。</p>
+          {% endif %}
+        </div>
+      </div>
+
+      <!-- 业务规则 -->
+      <div class="card shadow-sm mb-4">
+        <div class="card-body">
+          <h2 class="h5 mb-3">③ 业务规则</h2>
+          <form method="post" action="{{ url_for('main.create_rule', requirement_id=requirement.id) }}">
+            <div class="row g-2">
+              <div class="col-10">
+                <input class="form-control" name="content" placeholder="如：密码必须至少 8 位且包含字母和数字" required />
+              </div>
+              <div class="col-2">
+                <button class="btn btn-primary w-100" type="submit">添加</button>
+              </div>
+            </div>
+          </form>
+          {% if requirement.rules %}
+            <ul class="small mt-3 mb-0">
+              {% for rule in requirement.rules %}
+                <li>{{ rule.content }}</li>
+              {% endfor %}
+            </ul>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+
+    <!-- 右侧：用例展示 + 导出 -->
+    <div class="col-lg-4">
+      <div class="card shadow-sm mb-4">
+        <div class="card-body">
+          <h2 class="h5 mb-3">用例生成</h2>
+          <form method="post" action="{{ url_for('main.generate_cases_route', requirement_id=requirement.id) }}">
+            <button class="btn btn-success w-100 mb-3" type="submit">一键生成五类测试用例</button>
+          </form>
+          <div class="d-flex gap-2">
+            <a class="btn btn-outline-primary flex-fill" href="{{ url_for('main.export_excel_route', requirement_id=requirement.id) }}">
+              导出 Excel
+            </a>
+            <a class="btn btn-outline-secondary flex-fill" href="{{ url_for('main.export_markdown_route', requirement_id=requirement.id) }}">
+              导出 Markdown
+            </a>
+          </div>
+        </div>
+      </div>
+
+      <div class="card shadow-sm">
+        <div class="card-body">
+          <div class="d-flex justify-content-between align-items-center mb-3">
+            <h2 class="h5 mb-0">测试用例（{{ cases|length }}）</h2>
+          </div>
+
+          <!-- 手动新增 -->
+          <form method="post" action="{{ url_for('main.create_case', requirement_id=requirement.id) }}" class="mb-3">
+            <div class="mb-2">
+              <label class="form-label small">手动新增用例</label>
+              <input class="form-control mb-2" name="case_title" placeholder="用例标题" required />
+              <select class="form-select mb-2" name="category">
+                {% for cat in categories %}
+                  <option value="{{ cat }}">{{ category_labels[cat] }}</option>
+                {% endfor %}
+              </select>
+              <select class="form-select mb-2" name="priority">
+                <option value="P1">P1</option>
+                <option value="P2" selected>P2</option>
+                <option value="P3">P3</option>
+              </select>
+              <textarea class="form-control mb-2" name="preconditions" rows="2" placeholder="前置条件"></textarea>
+              <textarea class="form-control mb-2" name="steps" rows="3" placeholder="执行步骤"></textarea>
+              <textarea class="form-control mb-2" name="expected_result" rows="2" placeholder="预期结果"></textarea>
+            </div>
+            <button class="btn btn-outline-success w-100" type="submit">保存用例</button>
+          </form>
+
+          {% if cases %}
+            {% set ns = namespace(current='') %}
+            {% for case in cases %}
+              {% if case.category != ns.current %}
+                {% set ns.current = case.category %}
+                <h3 class="h6 mt-4 mb-2">
+                  {{ category_labels.get(case.category, case.category) }}
+                </h3>
+              {% endif %}
+              <div class="case-card border rounded p-3 mb-3">
+                <div class="d-flex justify-content-between align-items-start gap-2 flex-wrap">
+                  <div>
+                    <div class="fw-semibold">{{ case.title }}</div>
+                    <div class="small text-secondary">
+                      来源：{{ case.source }} | 优先级：{{ case.priority }}
+                    </div>
+                  </div>
+                  <form method="post" action="{{ url_for('main.delete_case', case_id=case.id) }}"
+                        onsubmit="return confirm('删除该用例？');">
+                    <button class="btn btn-sm btn-outline-danger" type="submit">删除</button>
+                  </form>
+                </div>
+                <hr />
+                <p class="mb-1 small text-secondary"><strong>前置条件</strong></p>
+                <pre class="mb-2">{{ case.preconditions }}</pre>
+                <p class="mb-1 small text-secondary"><strong>执行步骤</strong></p>
+                <pre class="mb-2">{{ case.steps }}</pre>
+                <p class="mb-1 small text-secondary"><strong>预期结果</strong></p>
+                <pre class="mb-0">{{ case.expected_result }}</pre>
+              </div>
+            {% endfor %}
+          {% else %}
+            <p class="text-secondary mb-0">当前需求还没有测试用例，点击上方按钮生成。</p>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+  </div>
+{% endblock %}
